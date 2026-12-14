@@ -1,4 +1,4 @@
-name: Build Tab-Kernel
+name: Build TabKernel
 
 on:
   push:
@@ -183,14 +183,15 @@ jobs:
         id: meta
         run: |
           set -Eeuo pipefail
+          KERNEL_VERSION="$(sed -n 's/^kernel_version=//p' out/build-info.txt)"
           KERNEL_RELEASE="$(sed -n 's/^kernel_release=//p' out/build-info.txt)"
           BOOTIMG_NAME="$(sed -n 's/^boot_image=//p' out/build-info.txt)"
           SHA256="$(sed -n 's/^sha256=//p' out/build-info.txt)"
-          TAG="Tab-Kernel-${KERNEL_RELEASE}-${BUILD_STAMP}"
-          printf 'kernel_release=%s\nbootimg_name=%s\nsha256=%s\ntag=%s\n' \
-            "$KERNEL_RELEASE" "$BOOTIMG_NAME" "$SHA256" "$TAG" >> "$GITHUB_OUTPUT"
-          printf 'KERNEL_RELEASE=%s\nBOOTIMG_NAME=%s\nSHA256=%s\nTAG=%s\n' \
-            "$KERNEL_RELEASE" "$BOOTIMG_NAME" "$SHA256" "$TAG" >> "$GITHUB_ENV"
+          TAG="TabKernel-${KERNEL_VERSION}-${BUILD_STAMP}"
+          printf 'kernel_version=%s\nkernel_release=%s\nbootimg_name=%s\nsha256=%s\ntag=%s\n' \
+            "$KERNEL_VERSION" "$KERNEL_RELEASE" "$BOOTIMG_NAME" "$SHA256" "$TAG" >> "$GITHUB_OUTPUT"
+          printf 'KERNEL_VERSION=%s\nKERNEL_RELEASE=%s\nBOOTIMG_NAME=%s\nSHA256=%s\nTAG=%s\n' \
+            "$KERNEL_VERSION" "$KERNEL_RELEASE" "$BOOTIMG_NAME" "$SHA256" "$TAG" >> "$GITHUB_ENV"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
@@ -221,7 +222,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           gh release create "$TAG" \
-            --title "Tab-Kernel ${KERNEL_RELEASE} (${BUILD_STAMP} UTC)" \
+            --title "TabKernel ${KERNEL_VERSION} (${BUILD_STAMP} UTC)" \
             --notes-file out/release-body.md \
             --target "$GITHUB_SHA" \
             out/*-boot.img out/SHA256SUMS out/build.log \
@@ -238,12 +239,12 @@ jobs:
         if: always()
         run: |
           {
-            echo "### Tab-Kernel build"
+            echo "### TabKernel build"
             echo
             if [[ -f out/build-info.txt ]]; then
               echo '| | |'
               echo '|---|---|'
-              echo "| Kernel | \`$(sed -n 's/^kernel_release=//p' out/build-info.txt)\` |"
+              echo "| Kernel | \`$(sed -n 's/^kernel_version=//p' out/build-info.txt)\` |"
               echo "| Boot image | \`$(sed -n 's/^boot_image=//p' out/build-info.txt)\` |"
               echo "| SHA-256 | \`$(sed -n 's/^sha256=//p' out/build-info.txt)\` |"
               echo "| Source commit | \`$(sed -n 's/^kernel_commit=//p' out/build-info.txt)\` |"

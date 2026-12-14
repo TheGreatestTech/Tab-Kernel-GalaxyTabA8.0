@@ -9,7 +9,7 @@
 #  MSM8916-Kernel-3.10 into source/ first (see README.md).
 #
 #  Produces in $OUT:
-#    Tab-Kernel-<release>-<stamp>-boot.img   full boot image (TWRP: Install Image)
+#    TabKernel-<version>-<stamp>-boot.img     full boot image (TWRP: Install Image)
 #    SHA256SUMS, build-info.txt, build.log, release-body.md
 #    kernel.config, dt.img, arch/arm/boot/{zImage,Image}
 #    vendor/{init.qcom.post_boot.sh,apply-vendor-patch.sh}
@@ -22,7 +22,7 @@ OUT="${OUT:-$ROOT/out}"
 TC="${TC:-$ROOT/toolchains/linaro-arm-eabi-4.9}"
 JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
 BUILD_STAMP="${BUILD_STAMP:-$(date -u +%Y%m%d-%H%M%S)}"
-KERNEL_NAME="Tab-Kernel"
+KERNEL_NAME="TabKernel"
 DEFCONFIG="msm8916_sec_gt58ltebmc_eur_defconfig"
 BASE_DEFCONFIG="msm8916_sec_defconfig"
 PAGE_SIZE=2048
@@ -180,7 +180,19 @@ KERNEL_RELEASE="$(make -s -C "$SRC" O="$OUT" ARCH=arm \
     CROSS_COMPILE="$TC/bin/$CROSS" kernelrelease | tail -n1)"
 [[ -n "$KERNEL_RELEASE" ]] || die "could not determine kernelrelease"
 
-BOOTIMG="$OUT/$KERNEL_NAME-$KERNEL_RELEASE-$BUILD_STAMP-boot.img"
+# The kernel's own release string carries the localversion suffix
+# (CONFIG_LOCALVERSION="-TabKernel"), so it reads 3.10.108-TabKernel.  That
+# suffix is part of `uname -a` and stays in the kernel, but it would repeat
+# the project name in the file name and the release tag - "TabKernel" twice
+# in a row.  Strip it for naming: TabKernel-3.10.108-<stamp>-boot.img.
+LOCALVERSION="$(sed -n 's/^CONFIG_LOCALVERSION="\(.*\)"$/\1/p' "$OUT/.config")"
+KERNEL_VERSION="$KERNEL_RELEASE"
+if [[ -n "$LOCALVERSION" && "$KERNEL_RELEASE" == *"$LOCALVERSION" ]]; then
+    KERNEL_VERSION="${KERNEL_RELEASE%"$LOCALVERSION"}"
+fi
+[[ -n "$KERNEL_VERSION" ]] || KERNEL_VERSION="$KERNEL_RELEASE"
+
+BOOTIMG="$OUT/$KERNEL_NAME-$KERNEL_VERSION-$BUILD_STAMP-boot.img"
 info "Building boot image"
 python3 "$MAKE_BOOTIMG" "$REFERENCE_BOOT" "$ZIMAGE" "$DTIMAGE" "$BOOTIMG" \
     "$BOOT_CMDLINE_EXTRA"
@@ -207,7 +219,7 @@ VENDOR_MD5="$(md5sum "$OUT/vendor/init.qcom.post_boot.sh" | awk '{print $1}')"
 
 BUILD_DATE="$(date -u '+%Y-%m-%d %H:%M:%S')"
 sed \
-    -e "s|@KERNEL_RELEASE@|$KERNEL_RELEASE|g" \
+    -e "s|@KERNEL_RELEASE@|$KERNEL_VERSION|g" \
     -e "s|@BOOTIMG_NAME@|$(basename "$BOOTIMG")|g" \
     -e "s|@SHA256@|$SHA256|g" \
     -e "s|@KERNEL_COMMIT@|$KERNEL_COMMIT|g" \
@@ -220,6 +232,7 @@ fi
 
 BUILD_SECONDS="$(( $(date +%s) - START ))"
 {
+    printf 'kernel_version=%s\n' "$KERNEL_VERSION"
     printf 'kernel_release=%s\n' "$KERNEL_RELEASE"
     printf 'build_stamp=%s\n' "$BUILD_STAMP"
     printf 'boot_image=%s\n' "$(basename "$BOOTIMG")"
@@ -227,8 +240,8 @@ BUILD_SECONDS="$(( $(date +%s) - START ))"
     printf 'kernel_commit=%s\n' "$KERNEL_COMMIT"
     printf 'toolchain=%s\n' "$TOOLCHAIN_VERSION"
     printf 'build_seconds=%s\n' "$BUILD_SECONDS"
+    printf 'tag=%s\n' "$KERNEL_NAME-$KERNEL_VERSION-$BUILD_STAMP"
 } > "$OUT/build-info.txt"
 
 printf '\n==> Done\n'
 cat "$OUT/build-info.txt"
-printf 'tag=%s\n' "$KERNEL_NAME-$KERNEL_RELEASE-$BUILD_STAMP"
