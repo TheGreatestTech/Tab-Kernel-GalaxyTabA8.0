@@ -59,9 +59,9 @@ jobs:
           echo "BUILD_STAMP=$(date -u +'%Y%m%d-%H%M%S')" >> "$GITHUB_ENV"
 
       - name: Free runner disk space
-        uses: jlumbroso/free-disk-space@main
+        uses: jlumbroso/free-disk-space@v2
         with:
-          tool-cache: true
+          preinstalled-runtimes: true
           android: true
           dotnet: true
           haskell: true
@@ -170,8 +170,11 @@ jobs:
       - name: Build kernel and boot image
         run: |
           set -Eeuo pipefail
-          SRC=source OUT=out \
-            TC=toolchains/linaro-arm-eabi-4.9 \
+          # Absolute paths: kbuild resolves a relative O= against the source
+          # tree, which would scatter the objects into source/out.
+          SRC="$GITHUB_WORKSPACE/source" \
+          OUT="$GITHUB_WORKSPACE/out" \
+          TC="$GITHUB_WORKSPACE/toolchains/linaro-arm-eabi-4.9" \
             JOBS="$(nproc)" \
             BUILD_STAMP="$BUILD_STAMP" \
             bash scripts/build-kernel.sh
