@@ -47,7 +47,11 @@ jobs:
 
     steps:
       - name: Checkout build repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          # A full clone of the build repo is tiny, but the exact ref matters:
+          # the release is tagged against the commit that was built.
+          fetch-depth: 1
 
       - name: Set build stamp
         run: |
@@ -90,7 +94,7 @@ jobs:
 
       - name: Cache toolchain
         id: cache-toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: toolchains/linaro-arm-eabi-4.9
           key: linaro-arm-eabi-4.9-294883e8f8d7
@@ -151,6 +155,18 @@ jobs:
           git -C source submodule status
           echo "Kernel: $(git -C source log -1 --format='%h %s')"
 
+      - name: Verify kernel sources
+        run: |
+          set -Eeuo pipefail
+          # The BakaSU submodule carries the KernelSU implementation.  If it
+          # is missing the build would silently produce a kernel without
+          # KernelSU, so check it explicitly.
+          test -f source/KernelSU/kernel/Makefile
+          grep -q 'CONFIG_KSU=y' source/arch/arm/configs/msm8916_sec_gt58ltebmc_eur_defconfig
+          grep -q 'CONFIG_KSU_MANUAL_HOOK=y' source/arch/arm/configs/msm8916_sec_gt58ltebmc_eur_defconfig
+          grep -q 'CONFIG_CPU_FREQ_DEFAULT_GOV_LIONFISH=y' source/arch/arm/configs/msm8916_sec_gt58ltebmc_eur_defconfig
+          echo "Kernel sources verified"
+
       - name: Build kernel and boot image
         run: |
           set -Eeuo pipefail
@@ -174,7 +190,7 @@ jobs:
             "$KERNEL_RELEASE" "$BOOTIMG_NAME" "$SHA256" "$TAG" >> "$GITHUB_ENV"
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tab-kernel-${{ env.BUILD_STAMP }}
           if-no-files-found: error
