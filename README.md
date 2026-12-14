@@ -1,6 +1,6 @@
-# Tab-Kernel build repository
+# TabKernel build repository
 
-Automated builds of the **Tab-Kernel** boot image for the Samsung Galaxy
+Automated builds of the **TabKernel** boot image for the Samsung Galaxy
 Tab A 8.0 LTE (**SM-T357W**, `gt58ltebmc`, MSM8916, Linux 3.10.108,
 ARM32 non-LPAE).
 
@@ -15,9 +15,9 @@ tree stays free of CI assets.
 ## What a run produces
 
 Every successful run publishes a GitHub release tagged
-`Tab-Kernel-<kernelrelease>-<UTC stamp>` with:
+`TabKernel-<version>-<UTC stamp>` with:
 
-- `Tab-Kernel-*-boot.img` — full boot image, flashed in TWRP with
+- `TabKernel-*-boot.img` — full boot image, flashed in TWRP with
   **Install → Install Image → Boot** (not Odin, not an AnyKernel3 zip)
 - `SHA256SUMS`
 - `build.log`
@@ -26,10 +26,15 @@ Every successful run publishes a GitHub release tagged
 The workflow artifact additionally contains `zImage`, `Image`, `dt.img`,
 `kernel.config`, `build-info.txt`, and `release-body.md`.
 
+The kernel's own release string is `3.10.108-TabKernel` — that is what
+`uname -a` reports and it stays that way. The `-TabKernel` suffix is stripped
+from the file name and the release tag so the project name does not appear
+twice in a row.
+
 ## Triggering
 
 - **Push to `main`** — builds the tip of `lineage-18.1`.
-- **Actions → Build Tab-Kernel → Run workflow** —
+- **Actions → Build TabKernel → Run workflow** —
   - `kernel_ref`: optional branch, tag or commit of the kernel repository
     (empty = `lineage-18.1` tip)
   - `publish_release`: untick for a test build that only uploads the
