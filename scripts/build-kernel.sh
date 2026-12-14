@@ -35,6 +35,21 @@ VENDOR_DIR="$ROOT/vendor"
 # real module parameter is "preinit"; the prefix is tolerated and is a no-op,
 # but it is kept so CI and local builds produce the same cmdline.
 BOOT_CMDLINE_EXTRA="${BOOT_CMDLINE_EXTRA:-kernelsu.preinit=0}"
+
+# All three paths have to be absolute.  kbuild resolves a relative O=
+# against the *source* tree, so "make -C source O=out" writes the objects
+# into source/out while the rest of this script reads out/ - the config
+# would appear to be missing and the build would fail.
+abspath() {
+    case "$1" in
+        /*) printf '%s\n' "$1" ;;
+        *)  printf '%s\n' "$PWD/$1" ;;
+    esac
+}
+SRC="$(abspath "$SRC")"
+OUT="$(abspath "$OUT")"
+TC="$(abspath "$TC")"
+
 LOG="$OUT/build.log"
 START="$(date +%s)"
 
