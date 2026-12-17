@@ -12,6 +12,9 @@ used as a layout/ramdisk reference, and the vendor post-boot patch. The
 workflow checks the kernel out into `source/` at build time, so the kernel
 tree stays free of CI assets.
 
+BakaSU comes from the upstream [`Baka-SU/BakaSU`](https://github.com/Baka-SU/BakaSU)
+repository as a git submodule of the kernel repo.
+
 ## What a run produces
 
 Every successful run publishes a GitHub release tagged

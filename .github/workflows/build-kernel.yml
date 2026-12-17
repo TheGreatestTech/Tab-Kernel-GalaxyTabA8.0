@@ -151,6 +151,8 @@ jobs:
             exit 1
           fi
 
+          # BakaSU is a submodule of the kernel repo; "update" reads the URL
+          # from .gitmodules, which points at the upstream Baka-SU/BakaSU.
           git -C source submodule update --init --recursive
           git -C source submodule status
           echo "Kernel: $(git -C source log -1 --format='%h %s')"
@@ -165,6 +167,9 @@ jobs:
           grep -q 'CONFIG_KSU=y' source/arch/arm/configs/msm8916_sec_gt58ltebmc_eur_defconfig
           grep -q 'CONFIG_KSU_MANUAL_HOOK=y' source/arch/arm/configs/msm8916_sec_gt58ltebmc_eur_defconfig
           grep -q 'CONFIG_CPU_FREQ_DEFAULT_GOV_LIONFISH=y' source/arch/arm/configs/msm8916_sec_gt58ltebmc_eur_defconfig
+          # The arm32 hook must build on this non-LPAE tree: pmd_pfn() only
+          # exists for LPAE, so the KSU_PMD_TO_PHYS fallback is required.
+          grep -q 'KSU_PMD_TO_PHYS' source/KernelSU/kernel/hook/arm32/patch_memory.c
           echo "Kernel sources verified"
 
       - name: Build kernel and boot image
