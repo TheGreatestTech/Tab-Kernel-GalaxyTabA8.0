@@ -24,7 +24,8 @@ complete boot image, not a kernel zip.
 ## What's included
 
 - **BakaSU** (KernelSU fork) with manual hooks:
-  `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`
+  `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, from the upstream
+  `Baka-SU/BakaSU` repository
 - **lionfish** as the kernel-default cpufreq governor, including the
   early-boot global-cpufreq-kobject fix
 - **Static SELinux symbol exports** — `CONFIG_KALLSYMS_ALL` is *not* set; all
